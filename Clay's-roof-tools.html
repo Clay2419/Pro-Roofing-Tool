@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoofMeasure Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d12;
+    --surface: #111520;
+    --surface2: #161c2b;
+    --surface3: #1d2537;
+    --border: #252e45;
+    --border2: #2e3a55;
+    --accent: #00d4ff;
+    --accent2: #0099cc;
+    --accent-dim: rgba(0,212,255,0.15);
+    --accent-glow: rgba(0,212,255,0.4);
+    --green: #00e676;
+    --green-dim: rgba(0,230,118,0.15);
+    --orange: #ff9800;
+    --orange-dim: rgba(255,152,0,0.15);
+    --red: #ff4444;
+    --red-dim: rgba(255,68,68,0.15);
+    --yellow: #ffd600;
+    --text: #e8edf5;
+    --text2: #8fa0bc;
+    --text3: #5a6b87;
+    --snap-color: #00d4ff;
+    --measure-color: #00e676;
+    --area-color: rgba(0,230,118,0.25);
+    --area-stroke: #00e676;
+    --length-color: #ffd600;
+    --slope-color: #ff9800;
+    --ridge-color: #00d4ff;
+    --eave-color: #ff9800;
+    --valley-color: #ff4444;
+    --hip-color: #b388ff;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* TOP NAV */
+  .topbar {
+    height: 52px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 16px;
+    flex-shrink: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .logo svg { width:24px; height:24px; }
+  .nav-divider { width:1px; height:28px; background: var(--border); }
+  .nav-btn {
+    height: 32px;
+    padding: 0 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text2);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+  .nav-btn.primary:hover { background: #00b8db; }
+  .scale-display {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scale-display label { color: var(--text3); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .scale-input {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    width: 60px;
+    outline: none;
+  }
+  .spacer { flex: 1; }
+  .project-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    padding: 4px 10px;
+    background: var(--surface2);
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* LEFT TOOLBAR */
+  .toolbar {
+    width: 60px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+    gap: 2px;
+    flex-shrink: 0;
+    z-index: 50;
+  }
+  .tool-group { width:100%; display:flex; flex-direction:column; align-items:center; gap:2px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .tool-group:last-child { border-bottom: none; }
+  .tool-group-label { font-size:8px; color: var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:2px; font-family:'IBM Plex Mono',monospace; }
+  .tool-btn {
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .tool-btn svg { width:20px; height:20px; }
+  .tool-btn span { font-size:7.5px; color: var(--text3); font-family:'IBM Plex Mono',monospace; line-height:1; }
+  .tool-btn:hover { background: var(--surface2); border-color: var(--border2); }
+  .tool-btn:hover span { color: var(--text2); }
+  .tool-btn.active { background: var(--accent-dim); border-color: var(--accent); }
+  .tool-btn.active svg { filter: drop-shadow(0 0 4px var(--accent)); }
+  .tool-btn.active span { color: var(--accent); }
+  .tool-btn[data-color="green"].active { background: var(--green-dim); border-color: var(--green); }
+  .tool-btn[data-color="green"].active svg { filter: drop-shadow(0 0 4px var(--green)); }
+  .tool-btn[data-color="green"].active span { color: var(--green); }
+  .tool-btn[data-color="orange"].active { background: var(--orange-dim); border-color: var(--orange); }
+  .tool-btn[data-color="orange"].active svg { filter: drop-shadow(0 0 4px var(--orange)); }
+  .tool-btn[data-color="orange"].active span { color: var(--orange); }
+  .tool-btn[data-color="yellow"].active { background: rgba(255,214,0,0.15); border-color: var(--yellow); }
+  .tool-btn[data-color="yellow"].active svg { filter: drop-shadow(0 0 4px var(--yellow)); }
+  .tool-btn[data-color="yellow"].active span { color: var(--yellow); }
+  .tool-btn[data-color="red"].active { background: var(--red-dim); border-color: var(--red); }
+  .tool-btn[data-color="red"].active svg { filter: drop-shadow(0 0 4px var(--red)); }
+  .tool-btn[data-color="red"].active span { color: var(--red); }
+  .tool-btn[data-color="purple"].active { background: rgba(179,136,255,0.15); border-color: #b388ff; }
+  .tool-btn[data-color="purple"].active svg { filter: drop-shadow(0 0 4px #b388ff); }
+  .tool-btn[data-color="purple"].active span { color: #b388ff; }
+
+  /* CANVAS AREA */
+  .canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+    background-image:
+      linear-gradient(var(--surface2) 1px, transparent 1px),
+      linear-gradient(90deg, var(--surface2) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  #mainCanvas {
+    position: absolute;
+    top: 0; left: 0;
+    cursor: crosshair;
+  }
+  .canvas-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* UPLOAD OVERLAY */
+  .upload-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: all;
+    z-index: 10;
+  }
+  .upload-box {
+    border: 2px dashed var(--border2);
+    border-radius: 16px;
+    padding: 60px 80px;
+    background: var(--surface);
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .upload-box:hover, .upload-box.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+  }
+  .upload-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.6; }
+  .upload-title { font-family: 'Rajdhani', sans-serif; font-size: 24px; font-weight: 600; color: var(--text); margin-bottom: 8px; letter-spacing: 1px; }
+  .upload-sub { font-size: 13px; color: var(--text3); margin-bottom: 20px; line-height: 1.6; }
+  .upload-btn-big {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 28px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .upload-btn-big:hover { background: #00b8db; transform: translateY(-1px); }
+  #fileInput { display: none; }
+
+  /* ZOOM CONTROLS */
+  .zoom-controls {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 20;
+  }
+  .zoom-btn {
+    width: 36px;
+    height: 36px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text2);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .zoom-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .zoom-level {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  /* STATUS BAR */
+  .statusbar {
+    height: 26px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 20px;
+    flex-shrink: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+  }
+  .status-item { display: flex; align-items: center; gap: 5px; }
+  .status-item .val { color: var(--text2); }
+  .status-item .val.snap { color: var(--accent); }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    width: 280px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .panel-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-tab {
+    flex: 1;
+    height: 38px;
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid transparent;
+    text-transform: uppercase;
+  }
+  .panel-tab:hover { color: var(--text2); }
+  .panel-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel-content { flex: 1; overflow-y: auto; padding: 12px; display: none; }
+  .panel-content.active { display: block; }
+  .panel-content::-webkit-scrollbar { width: 4px; }
+  .panel-content::-webkit-scrollbar-track { background: transparent; }
+  .panel-content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* MEASUREMENTS PANEL */
+  .measurement-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .measurement-card:hover { border-color: var(--border2); }
+  .measurement-card.selected { border-color: var(--accent); }
+  .mcard-header {
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .mcard-color { width: 8px; height: 8px; border-radius: 50%; flex-shrink:0; }
+  .mcard-label { font-size: 12px; font-weight: 500; flex: 1; }
+  .mcard-type { font-size: 10px; color: var(--text3); font-family:'IBM Plex Mono',monospace; }
+  .mcard-delete {
+    width: 20px; height: 20px;
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+  .mcard-delete:hover { color: var(--red); background: var(--red-dim); }
+  .mcard-body { padding: 8px 12px 10px; border-top: 1px solid var(--border); }
+  .mcard-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 0;
+    font-size: 11px;
+  }
+  .mcard-row .key { color: var(--text3); }
+  .mcard-row .value { color: var(--text); font-family:'IBM Plex Mono',monospace; font-size: 11px; }
+  .mcard-row .value.accent { color: var(--accent); }
+  .no-measurements {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  /* COST PANEL */
+  .cost-section { margin-bottom: 16px; }
+  .cost-section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cost-section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .cost-input-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .cost-input-row label { font-size: 12px; color: var(--text2); flex: 1; }
+  .cost-input {
+    width: 90px;
+    height: 28px;
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 0 8px;
+    text-align: right;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .cost-input:focus { border-color: var(--accent); }
+  .cost-total {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 8px;
+  }
+  .cost-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cost-total-row:last-child { border-bottom: none; }
+  .cost-total-row .label { color: var(--text2); }
+  .cost-total-row .amount { font-family: 'IBM Plex Mono', monospace; color: var(--text); }
+  .cost-grand {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding: 12px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+  }
+  .cost-grand .label { font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 600; color: var(--accent); letter-spacing: 1px; }
+  .cost-grand .amount { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 600; color: var(--accent); }
+
+  /* PROPERTIES PANEL */
+  .prop-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .prop-label { font-size: 12px; color: var(--text2); }
+  .prop-select, .prop-input-field {
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    padding: 5px 8px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .prop-select:focus, .prop-input-field:focus { border-color: var(--accent); }
+  .prop-select { width: 140px; }
+  .prop-input-field { width: 100px; text-align: right; font-family: 'IBM Plex Mono', monospace; }
+
+  /* SNAP INDICATOR */
+  .snap-indicator {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    display: none;
+  }
+  .snap-dot {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: rgba(0,212,255,0.3);
+    box-shadow: 0 0 8px var(--accent-glow);
+    transform: translate(-50%, -50%);
+  }
+  .snap-label {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--accent);
+    background: var(--surface);
+    padding: 2px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+    border: 1px solid var(--accent);
+  }
+
+  /* TOOLTIP */
+  .measurement-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text);
+    z-index: 25;
+    display: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  /* CROSSHAIR */
+  .crosshair-h, .crosshair-v {
+    position: absolute;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.15;
+  }
+  .crosshair-h { height: 1px; width: 100%; background: var(--accent); top: 0; left: 0; }
+  .crosshair-v { width: 1px; height: 100%; background: var(--accent); top: 0; left: 0; }
+
+  /* Slope badge */
+  .slope-badge {
+    position: absolute;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #000;
+    background: var(--orange);
+    padding: 2px 6px;
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 15;
+    font-weight: 600;
+  }
+
+  /* Ruler ticks */
+  .ruler-h {
+    position: absolute;
+    top: 0; left: 60px; right: 280px;
+    height: 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .ruler-v {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 20px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    z-index: 10;
+    pointer-events: none;
+    overflow: hidden;
+    display: none;
+  }
+
+  /* Selection box */
+  .select-rect {
+    position: absolute;
+    border: 1px dashed var(--accent);
+    background: var(--accent-dim);
+    pointer-events: none;
+    z-index: 20;
+    display: none;
+  }
+
+  /* Alerts/flash messages */
+  .flash {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 200;
+    animation: flashIn 0.2s ease, flashOut 0.3s ease 2s forwards;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  @keyframes flashIn { from { opacity:0; transform: translate(-50%,-10px); } to { opacity:1; transform: translate(-50%,0); } }
+  @keyframes flashOut { from { opacity:1; } to { opacity:0; } }
+
+  select option { background: var(--surface2); }
+
+  /* Undo/redo shortcut hint */
+  .shortcut-hints {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    line-height: 1.8;
+    z-index: 20;
+    pointer-events: none;
+  }
+  kbd {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-size: 9px;
+    color: var(--text3);
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polygon points="12,2 22,8 22,16 12,22 2,16 2,8"/>
+      <polyline points="12,2 12,12"/>
+      <line x1="2" y1="8" x2="12" y2="12"/>
+      <line x1="22" y1="8" x2="12" y2="12"/>
+    </svg>
+    RoofMeasure Pro
+  </div>
+  <div class="nav-divider"></div>
+  <button class="nav-btn" onclick="document.getElementById('fileInput').click()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Upload Blueprint
+  </button>
+  <button class="nav-btn" id="setScaleBtn">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="12" x2="23" y2="12"/><line x1="1" y1="6" x2="1" y2="18"/><line x1="23" y1="6" x2="23" y2="18"/></svg>
+    Set Scale
+  </button>
+  <div class="scale-display">
+    <label>SCALE</label>
+    <input class="scale-input" id="scaleInput" type="number" value="12" min="0.1" step="0.1"> px/ft
+  </div>
+  <div class="nav-divider"></div>
+  <button class="nav-btn" id="undoBtn">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg>
+    Undo
+  </button>
+  <button class="nav-btn" id="clearAllBtn">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+    Clear All
+  </button>
+  <div class="spacer"></div>
+  <button class="nav-btn" id="exportBtn">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Export Report
+  </button>
+  <button class="nav-btn primary">Save Project</button>
+  <div class="project-name" id="projectNameEl">Untitled Project</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- LEFT TOOLBAR -->
+  <div class="toolbar">
+    <div class="tool-group">
+      <div class="tool-group-label">NAV</div>
+      <button class="tool-btn active" data-tool="select" title="Select (V)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-7 1-3 7L5 3z" fill="currentColor" opacity="0.3"/><path d="M5 3l14 9-7 1-3 7L5 3z"/></svg>
+        <span>SELECT</span>
+      </button>
+      <button class="tool-btn" data-tool="pan" title="Pan (H)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 00-2-2v0a2 2 0 00-2 2v0M14 10V4a2 2 0 00-2-2v0a2 2 0 00-2 2v2M10 10.5V6a2 2 0 00-2-2v0a2 2 0 00-2 2v8l4.5 4.5c1.26 1.26.37 3-1.4 3H7c-1.7 0-3.33-.68-4.53-1.88L2 18"/><line x1="18" y1="9" x2="20" y2="9"/></svg>
+        <span>PAN</span>
+      </button>
+    </div>
+
+    <div class="tool-group">
+      <div class="tool-group-label">MEASURE</div>
+      <button class="tool-btn" data-tool="area" data-color="green" title="Area / Roof Section (A)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#00e676" stroke-width="2"><polygon points="12,3 21,18 3,18" fill="rgba(0,230,118,0.2)"/><circle cx="12" cy="3" r="1.5" fill="#00e676"/><circle cx="21" cy="18" r="1.5" fill="#00e676"/><circle cx="3" cy="18" r="1.5" fill="#00e676"/></svg>
+        <span>AREA</span>
+      </button>
+      <button class="tool-btn" data-tool="length" data-color="yellow" title="Length / Ridge / Eave (L)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffd600" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="8" x2="3" y2="16"/><line x1="21" y1="8" x2="21" y2="16"/></svg>
+        <span>LENGTH</span>
+      </button>
+      <button class="tool-btn" data-tool="slope" data-color="orange" title="Slope / Pitch (S)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff9800" stroke-width="2"><line x1="3" y1="18" x2="21" y2="6"/><polyline points="17,6 21,6 21,10" fill="#ff9800" opacity="0.3"/><line x1="17" y1="12" x2="21" y2="12" stroke-dasharray="2"/><line x1="17" y1="6" x2="17" y2="12" stroke-dasharray="2"/></svg>
+        <span>SLOPE</span>
+      </button>
+    </div>
+
+    <div class="tool-group">
+      <div class="tool-group-label">LINES</div>
+      <button class="tool-btn" data-tool="ridge" data-color="default" title="Ridge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="8" x2="12" y2="12"/><line x1="21" y1="8" x2="12" y2="12"/></svg>
+        <span>RIDGE</span>
+      </button>
+      <button class="tool-btn" data-tool="eave" data-color="orange" title="Eave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff9800" stroke-width="2.5"><line x1="2" y1="16" x2="22" y2="16"/><line x1="4" y1="10" x2="22" y2="16"/></svg>
+        <span>EAVE</span>
+      </button>
+      <button class="tool-btn" data-tool="valley" data-color="red" title="Valley">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4444" stroke-width="2.5"><line x1="3" y1="4" x2="12" y2="18"/><line x1="21" y1="4" x2="12" y2="18"/></svg>
+        <span>VALLEY</span>
+      </button>
+      <button class="tool-btn" data-tool="hip" data-color="purple" title="Hip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#b388ff" stroke-width="2.5"><polyline points="3,18 12,6 21,18"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>HIP</span>
+      </button>
+    </div>
+
+    <div class="tool-group">
+      <div class="tool-group-label">ANNOT</div>
+      <button class="tool-btn" data-tool="text" title="Text Label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+        <span>TEXT</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="mainCanvas"></canvas>
+
+    <!-- Upload overlay -->
+    <div class="upload-overlay" id="uploadOverlay">
+      <div class="upload-box" id="dropZone">
+        <div class="upload-icon">📐</div>
+        <div class="upload-title">Upload Blueprint</div>
+        <div class="upload-sub">Drag & drop a PDF or image file<br>Supports PNG, JPG, PDF, TIFF</div>
+        <button class="upload-btn-big" onclick="document.getElementById('fileInput').click()">Choose File</button>
+      </div>
+    </div>
+
+    <!-- Snap indicator -->
+    <div class="snap-indicator" id="snapIndicator">
+      <div class="snap-dot"></div>
+      <div class="snap-label" id="snapLabel">ENDPOINT</div>
+    </div>
+
+    <!-- Crosshairs -->
+    <div class="crosshair-h" id="crosshairH" style="display:none"></div>
+    <div class="crosshair-v" id="crosshairV" style="display:none"></div>
+
+    <!-- Measurement tooltip -->
+    <div class="measurement-tooltip" id="measureTooltip"></div>
+
+    <!-- Select rect -->
+    <div class="select-rect" id="selectRect"></div>
+
+    <!-- Zoom controls -->
+    <div class="zoom-controls">
+      <button class="zoom-btn" id="zoomIn">+</button>
+      <div class="zoom-level" id="zoomLevel">100%</div>
+      <button class="zoom-btn" id="zoomOut">−</button>
+      <button class="zoom-btn" id="zoomFit" title="Fit to screen" style="font-size:12px">⊞</button>
+    </div>
+
+    <!-- Keyboard hints -->
+    <div class="shortcut-hints">
+      <kbd>V</kbd> Select &nbsp; <kbd>A</kbd> Area &nbsp; <kbd>L</kbd> Length &nbsp; <kbd>S</kbd> Slope<br>
+      <kbd>H</kbd> Pan &nbsp; <kbd>Esc</kbd> Cancel &nbsp; <kbd>Ctrl+Z</kbd> Undo &nbsp; <kbd>Del</kbd> Delete<br>
+      <kbd>Scroll</kbd> Zoom &nbsp; <kbd>Space</kbd> Pan
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel-tabs">
+      <button class="panel-tab active" data-panel="measurements">Measures</button>
+      <button class="panel-tab" data-panel="costs">Costs</button>
+      <button class="panel-tab" data-panel="props">Properties</button>
+    </div>
+
+    <!-- Measurements -->
+    <div class="panel-content active" id="panel-measurements">
+      <div id="measurementList">
+        <div class="no-measurements">
+          No measurements yet.<br><br>
+          Upload a blueprint and use the<br>tools to start measuring.
+        </div>
+      </div>
+    </div>
+
+    <!-- Costs -->
+    <div class="panel-content" id="panel-costs">
+      <div class="cost-section">
+        <div class="cost-section-title">Material Costs</div>
+        <div class="cost-input-row">
+          <label>Shingles (per sq)</label>
+          <input class="cost-input" id="cost-shingles" type="number" value="95" min="0" step="0.01">
+        </div>
+        <div class="cost-input-row">
+          <label>Underlayment (per sq)</label>
+          <input class="cost-input" id="cost-underlayment" type="number" value="12" min="0" step="0.01">
+        </div>
+        <div class="cost-input-row">
+          <label>Ice/Water Shield (per sq)</label>
+          <input class="cost-input" id="cost-icewater" type="number" value="28" min="0" step="0.01">
+        </div>
+        <div class="cost-input-row">
+          <label>Ridge Cap (per LF)</label>
+          <input class="cost-input" id="cost-ridge" type="number" value="2.50" min="0" step="0.01">
+        </div>
+        <div class="cost-input-row">
+          <label>Drip Edge (per LF)</label>
+          <input class="cost-input" id="cost-drip" type="number" value="1.20" min="0" step="0.01">
+        </div>
+        <div class="cost-input-row">
+          <label>Nails/Fasteners (per sq)</label>
+          <input class="cost-input" id="cost-nails" type="number" value="4" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="cost-section">
+        <div class="cost-section-title">Labor</div>
+        <div class="cost-input-row">
+          <label>Labor (per sq)</label>
+          <input class="cost-input" id="cost-labor" type="number" value="65" min="0" step="0.01">
+        </div>
+        <div class="cost-input-row">
+          <label>Tear-off (per sq)</label>
+          <input class="cost-input" id="cost-tearoff" type="number" value="30" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="cost-section">
+        <div class="cost-section-title">Waste Factor</div>
+        <div class="cost-input-row">
+          <label>Waste %</label>
+          <input class="cost-input" id="cost-waste" type="number" value="15" min="0" max="50" step="1">
+        </div>
+        <div class="cost-input-row">
+          <label>Sales Tax %</label>
+          <input class="cost-input" id="cost-tax" type="number" value="8" min="0" max="15" step="0.1">
+        </div>
+      </div>
+      <div class="cost-total" id="costBreakdown">
+        <div class="mcard-row" style="padding:4px 0; font-size:11px;">
+          <span style="color:var(--text3)">Add measurements to see cost estimate.</span>
+        </div>
+      </div>
+      <div class="cost-grand" id="costGrandTotal" style="display:none">
+        <span class="label">TOTAL ESTIMATE</span>
+        <span class="amount" id="grandTotalAmount">$0.00</span>
+      </div>
+      <button class="nav-btn primary" style="width:100%; margin-top:8px; justify-content:center; height:36px;" onclick="updateCosts()">
+        Recalculate Costs
+      </button>
+    </div>
+
+    <!-- Properties -->
+    <div class="panel-content" id="panel-props">
+      <div class="cost-section">
+        <div class="cost-section-title">Snap Settings</div>
+        <div class="prop-row">
+          <label class="prop-label">Snap Tolerance</label>
+          <input class="prop-input-field" id="snapTol" type="number" value="15" min="5" max="50" style="width:80px">
+        </div>
+        <div class="prop-row">
+          <label class="prop-label">Snap to Grid</label>
+          <select class="prop-select" id="snapGrid" style="width:100px">
+            <option value="0">Off</option>
+            <option value="10">10px</option>
+            <option value="20">20px</option>
+            <option value="40">40px</option>
+          </select>
+        </div>
+        <div class="prop-row">
+          <label class="prop-label">Snap to Lines</label>
+          <select class="prop-select" id="snapLines" style="width:100px">
+            <option value="1">On</option>
+            <option value="0">Off</option>
+          </select>
+        </div>
+      </div>
+      <div class="cost-section">
+        <div class="cost-section-title">Units</div>
+        <div class="prop-row">
+          <label class="prop-label">Measurement Unit</label>
+          <select class="prop-select" id="unitSelect">
+            <option value="ft">Feet</option>
+            <option value="m">Meters</option>
+            <option value="in">Inches</option>
+          </select>
+        </div>
+        <div class="prop-row">
+          <label class="prop-label">Area Unit</label>
+          <select class="prop-select" id="areaUnitSelect">
+            <option value="sq">Squares (100 sq ft)</option>
+            <option value="sqft">Square Feet</option>
+            <option value="sqm">Square Meters</option>
+          </select>
+        </div>
+      </div>
+      <div class="cost-section">
+        <div class="cost-section-title">Display</div>
+        <div class="prop-row">
+          <label class="prop-label">Show Labels</label>
+          <select class="prop-select" id="showLabels" style="width:100px">
+            <option value="1">On</option>
+            <option value="0">Off</option>
+          </select>
+        </div>
+        <div class="prop-row">
+          <label class="prop-label">Crosshair</label>
+          <select class="prop-select" id="showCrosshair" style="width:100px">
+            <option value="1">On</option>
+            <option value="0">Off</option>
+          </select>
+        </div>
+        <div class="prop-row">
+          <label class="prop-label">Slope Display</label>
+          <select class="prop-select" id="slopeDisplay">
+            <option value="pitch">Pitch (x:12)</option>
+            <option value="percent">Percent (%)</option>
+            <option value="degrees">Degrees (°)</option>
+          </select>
+        </div>
+      </div>
+      <div class="cost-section">
+        <div class="cost-section-title">Layers</div>
+        <div id="layerList" style="font-size:12px; color:var(--text3);">No layers yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="status-item">TOOL: <span class="val" id="statusTool">SELECT</span></div>
+  <div class="status-item">X: <span class="val" id="statusX">0</span></div>
+  <div class="status-item">Y: <span class="val" id="statusY">0</span></div>
+  <div class="status-item">SNAP: <span class="val snap" id="statusSnap">OFF</span></div>
+  <div class="status-item">TOTAL AREA: <span class="val" id="statusArea">0.00 sq</span></div>
+  <div class="status-item">TOTAL LENGTH: <span class="val" id="statusLen">0.00 ft</span></div>
+  <div class="status-item" style="margin-left:auto">ZOOM: <span class="val" id="statusZoom">100%</span></div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*,.pdf">
+
+<script>
+// ============================================================
+// ROOF MEASURE PRO — Full Application
+// ============================================================
+
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvasWrap');
+
+// State
+let bgImage = null;
+let zoom = 1;
+let panX = 0, panY = 0;
+let activeTool = 'select';
+let measurements = [];
+let undoStack = [];
+let currentPoly = null; // for in-progress polygon
+let currentLine = null; // for in-progress line
+let mousePos = {x:0, y:0};
+let snapPos = null;
+let snapType = '';
+let isPanning = false;
+let panStart = {x:0,y:0};
+let selectedIds = new Set();
+let pxPerFt = 12;
+let isDraggingCanvas = false;
+let labelCounter = 1;
+
+const COLORS = {
+  area: '#00e676',
+  length: '#ffd600',
+  slope: '#ff9800',
+  ridge: '#00d4ff',
+  eave: '#ff9800',
+  valley: '#ff4444',
+  hip: '#b388ff',
+  text: '#ffffff',
+};
+
+// ---- Resize canvas ----
+function resizeCanvas() {
+  const rect = wrap.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  render();
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ---- Coordinate transforms ----
+function toCanvas(wx, wy) {
+  return { x: wx * zoom + panX, y: wy * zoom + panY };
+}
+function toWorld(cx, cy) {
+  return { x: (cx - panX) / zoom, y: (cy - panY) / zoom };
+}
+
+// ---- Snap logic ----
+function getSnapPoint(cx, cy) {
+  const tol = parseInt(document.getElementById('snapTol').value) || 15;
+  const snapLinesOn = document.getElementById('snapLines').value === '1';
+  const snapGridVal = parseInt(document.getElementById('snapGrid').value) || 0;
+
+  // Collect candidate snap points
+  const candidates = [];
+
+  // From existing measurement points
+  for (const m of measurements) {
+    const pts = m.points || [];
+    for (let i = 0; i < pts.length; i++) {
+      const c = toCanvas(pts[i].x, pts[i].y);
+      const d = Math.hypot(cx - c.x, cy - c.y);
+      if (d < tol) candidates.push({cx: c.x, cy: c.y, d, type: 'ENDPOINT', wx: pts[i].x, wy: pts[i].y});
+    }
+    // Midpoints for line segments
+    if (snapLinesOn && pts.length >= 2) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mx = (pts[i].x + pts[i+1].x) / 2;
+        const my = (pts[i].y + pts[i+1].y) / 2;
+        const c = toCanvas(mx, my);
+        const d = Math.hypot(cx - c.x, cy - c.y);
+        if (d < tol) candidates.push({cx: c.x, cy: c.y, d, type: 'MIDPOINT', wx: mx, wy: my});
+      }
+    }
+  }
+
+  // Snap to current poly points
+  if (currentPoly) {
+    for (const pt of currentPoly) {
+      const c = toCanvas(pt.x, pt.y);
+      const d = Math.hypot(cx - c.x, cy - c.y);
+      if (d < tol * 1.5) candidates.push({cx: c.x, cy: c.y, d, type: 'CLOSE', wx: pt.x, wy: pt.y});
+    }
+  }
+
+  // Grid snap
+  if (snapGridVal > 0) {
+    const gridScreenSize = snapGridVal * zoom;
+    const snappedCX = Math.round(cx / gridScreenSize) * gridScreenSize;
+    const snappedCY = Math.round(cy / gridScreenSize) * gridScreenSize;
+    const dg = Math.hypot(cx - snappedCX, cy - snappedCY);
+    if (dg < tol) {
+      const w = toWorld(snappedCX, snappedCY);
+      candidates.push({cx: snappedCX, cy: snappedCY, d: dg, type: 'GRID', wx: w.x, wy: w.y});
+    }
+  }
+
+  // Return closest
+  if (candidates.length === 0) return null;
+  candidates.sort((a,b) => a.d - b.d);
+  return candidates[0];
+}
+
+// ---- Geometry helpers ----
+function polyArea(points) {
+  let a = 0;
+  for (let i = 0; i < points.length; i++) {
+    const j = (i+1) % points.length;
+    a += points[i].x * points[j].y;
+    a -= points[j].x * points[i].y;
+  }
+  return Math.abs(a) / 2;
+}
+
+function polyPerimeter(points) {
+  let p = 0;
+  for (let i = 0; i < points.length; i++) {
+    const j = (i+1) % points.length;
+    p += Math.hypot(points[j].x - points[i].x, points[j].y - points[i].y);
+  }
+  return p;
+}
+
+function lineLength(p1, p2) {
+  return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+}
+
+function pxToFt(px) { return px / pxPerFt; }
+function pxSqToSq(pxSq) { return pxSq / (pxPerFt * pxPerFt * 100); } // squares
+
+function formatLength(px) {
+  const ft = pxToFt(px);
+  const unit = document.getElementById('unitSelect').value;
+  if (unit === 'ft') return ft.toFixed(1) + ' ft';
+  if (unit === 'm') return (ft * 0.3048).toFixed(2) + ' m';
+  if (unit === 'in') return (ft * 12).toFixed(1) + '"';
+  return ft.toFixed(1) + ' ft';
+}
+
+function formatArea(pxSq) {
+  const sqft = pxSq / (pxPerFt * pxPerFt);
+  const aUnit = document.getElementById('areaUnitSelect').value;
+  if (aUnit === 'sq') return (sqft / 100).toFixed(2) + ' sq';
+  if (aUnit === 'sqft') return sqft.toFixed(1) + ' sq ft';
+  if (aUnit === 'sqm') return (sqft * 0.0929).toFixed(2) + ' m²';
+  return (sqft / 100).toFixed(2) + ' sq';
+}
+
+function formatSlope(rise, run) {
+  const mode = document.getElementById('slopeDisplay').value;
+  if (mode === 'percent') return ((rise/run)*100).toFixed(1) + '%';
+  if (mode === 'degrees') return (Math.atan(rise/run) * 180/Math.PI).toFixed(1) + '°';
+  return (rise/run * 12).toFixed(2) + ':12';
+}
+
+// ---- Render ----
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw bg image
+  if (bgImage) {
+    ctx.save();
+    ctx.translate(panX, panY);
+    ctx.scale(zoom, zoom);
+    ctx.drawImage(bgImage, 0, 0);
+    ctx.restore();
+  }
+
+  const showLabels = document.getElementById('showLabels').value === '1';
+
+  // Draw measurements
+  for (const m of measurements) {
+    const sel = selectedIds.has(m.id);
+    drawMeasurement(m, sel, showLabels);
+  }
+
+  // Draw in-progress polygon
+  if (currentPoly && currentPoly.length > 0) {
+    const tool = activeTool;
+    const color = COLORS[tool] || '#ffffff';
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    const s0 = toCanvas(currentPoly[0].x, currentPoly[0].y);
+    ctx.moveTo(s0.x, s0.y);
+    for (let i = 1; i < currentPoly.length; i++) {
+      const s = toCanvas(currentPoly[i].x, currentPoly[i].y);
+      ctx.lineTo(s.x, s.y);
+    }
+    // Line to mouse
+    const mp = snapPos ? toCanvas(snapPos.wx, snapPos.wy) : mousePos;
+    ctx.lineTo(mp.x, mp.y);
+    // For area tools, close
+    if (tool === 'area' && currentPoly.length >= 2) {
+      ctx.lineTo(s0.x, s0.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw points
+    for (const pt of currentPoly) {
+      const c = toCanvas(pt.x, pt.y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 4, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // Temp measurement display
+    if ((tool === 'length' || tool === 'slope' || tool === 'ridge' || tool === 'eave' || tool === 'valley' || tool === 'hip') && currentPoly.length === 1) {
+      const last = currentPoly[currentPoly.length - 1];
+      const mp2 = snapPos ? {x: snapPos.wx, y: snapPos.wy} : toWorld(mousePos.x, mousePos.y);
+      const d = lineLength(last, mp2);
+      if (d > 2) {
+        const midC = toCanvas((last.x + mp2.x)/2, (last.y + mp2.y)/2);
+        drawLabelBubble(ctx, midC.x, midC.y, formatLength(d), color);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Draw snap indicator (via DOM element)
+  updateSnapIndicator();
+
+  // Crosshair
+  updateCrosshair();
+}
+
+function drawMeasurement(m, selected, showLabels) {
+  const color = COLORS[m.type] || '#fff';
+  ctx.save();
+
+  if (m.type === 'area') {
+    const pts = m.points;
+    if (pts.length < 2) { ctx.restore(); return; }
+    ctx.beginPath();
+    const p0 = toCanvas(pts[0].x, pts[0].y);
+    ctx.moveTo(p0.x, p0.y);
+    for (let i = 1; i < pts.length; i++) {
+      const p = toCanvas(pts[i].x, pts[i].y);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = selected ? 'rgba(0,230,118,0.35)' : 'rgba(0,230,118,0.18)';
+    ctx.fill();
+    ctx.strokeStyle = selected ? '#00ff88' : color;
+    ctx.lineWidth = selected ? 2.5 : 1.5;
+    ctx.stroke();
+
+    // Vertex dots
+    for (const pt of pts) {
+      const c = toCanvas(pt.x, pt.y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, selected ? 5 : 3.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    if (showLabels) {
+      // Centroid
+      let cx2 = 0, cy2 = 0;
+      for (const pt of pts) { cx2 += pt.x; cy2 += pt.y; }
+      cx2 /= pts.length; cy2 /= pts.length;
+      const cen = toCanvas(cx2, cy2);
+      const area = polyArea(pts);
+      const areaStr = formatArea(area);
+      drawLabelBubble(ctx, cen.x, cen.y, m.label + '\n' + areaStr, color, true);
+    }
+
+  } else if (m.type === 'slope') {
+    const pts = m.points;
+    if (pts.length < 2) { ctx.restore(); return; }
+    const c1 = toCanvas(pts[0].x, pts[0].y);
+    const c2 = toCanvas(pts[1].x, pts[1].y);
+    ctx.strokeStyle = selected ? '#ffb84d' : color;
+    ctx.lineWidth = selected ? 3 : 2;
+    ctx.setLineDash([8,4]);
+    ctx.beginPath();
+    ctx.moveTo(c1.x, c1.y);
+    ctx.lineTo(c2.x, c2.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw slope triangle
+    const dx = pts[1].x - pts[0].x;
+    const dy = pts[1].y - pts[0].y;
+    const runPx = Math.abs(dx);
+    const risePx = Math.abs(dy);
+    if (runPx > 2 && risePx > 2) {
+      const tc1 = toCanvas(pts[0].x, pts[0].y);
+      const tc2 = toCanvas(pts[1].x, pts[1].y);
+      const tc3 = toCanvas(pts[1].x, pts[0].y);
+      ctx.strokeStyle = 'rgba(255,152,0,0.4)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4,3]);
+      ctx.beginPath();
+      ctx.moveTo(tc1.x, tc1.y);
+      ctx.lineTo(tc3.x, tc3.y);
+      ctx.lineTo(tc2.x, tc2.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Arrows
+    drawArrow(ctx, c1, c2, color);
+
+    if (showLabels) {
+      const run = Math.abs(dx);
+      const rise = Math.abs(dy);
+      const slopeStr = run > 0 ? formatSlope(rise, run) : '0%';
+      const mid = toCanvas((pts[0].x+pts[1].x)/2, (pts[0].y+pts[1].y)/2);
+      drawLabelBubble(ctx, mid.x, mid.y - 14, m.label + ' ' + slopeStr, color);
+    }
+
+    // Points
+    for (const pt of pts) {
+      const c = toCanvas(pt.x, pt.y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 4, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+  } else {
+    // All line types: length, ridge, eave, valley, hip
+    const pts = m.points;
+    if (pts.length < 2) { ctx.restore(); return; }
+    ctx.strokeStyle = selected ? '#fff' : color;
+    ctx.lineWidth = selected ? 3 : 2;
+    if (m.type === 'valley') ctx.setLineDash([8,4]);
+    ctx.beginPath();
+    const pc = toCanvas(pts[0].x, pts[0].y);
+    ctx.moveTo(pc.x, pc.y);
+    for (let i = 1; i < pts.length; i++) {
+      const p = toCanvas(pts[i].x, pts[i].y);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Ticks at endpoints
+    for (const pt of pts) {
+      const c = toCanvas(pt.x, pt.y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, selected ? 5 : 3.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    if (showLabels) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p1 = pts[i], p2 = pts[i+1];
+        const d = lineLength(p1, p2);
+        const mid = toCanvas((p1.x+p2.x)/2, (p1.y+p2.y)/2);
+        const segLabel = pts.length > 2 ? `${m.label} S${i+1}` : m.label;
+        drawLabelBubble(ctx, mid.x, mid.y - 12, segLabel + '\n' + formatLength(d), color);
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawArrow(ctx, from, to, color) {
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const size = 8;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(to.x, to.y);
+  ctx.lineTo(to.x - size * Math.cos(angle - Math.PI/6), to.y - size * Math.sin(angle - Math.PI/6));
+  ctx.lineTo(to.x - size * Math.cos(angle + Math.PI/6), to.y - size * Math.sin(angle + Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawLabelBubble(ctx, x, y, text, color, large = false) {
+  const lines = text.split('\n');
+  const fs = large ? 11 : 10;
+  ctx.font = `${large?'600 ':''}${fs}px "IBM Plex Mono"`;
+  const maxW = Math.max(...lines.map(l => ctx.measureText(l).width));
+  const h = lines.length * (fs + 3) + 6;
+  const w = maxW + 12;
+  const rx = x - w/2, ry = y - h - 4;
+  ctx.fillStyle = 'rgba(10,13,18,0.85)';
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, w, h, 3);
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  lines.forEach((line, i) => {
+    ctx.fillText(line, x - ctx.measureText(line).width/2, ry + (i+1)*(fs+3));
+  });
+}
+
+// ---- Snap indicator DOM ----
+function updateSnapIndicator() {
+  const ind = document.getElementById('snapIndicator');
+  if (snapPos && activeTool !== 'select' && activeTool !== 'pan') {
+    ind.style.display = 'block';
+    ind.style.left = snapPos.cx + 'px';
+    ind.style.top = snapPos.cy + 'px';
+    document.getElementById('snapLabel').textContent = snapPos.type;
+    document.getElementById('statusSnap').textContent = snapPos.type;
+    document.getElementById('statusSnap').className = 'val snap';
+  } else {
+    ind.style.display = 'none';
+    document.getElementById('statusSnap').textContent = 'OFF';
+    document.getElementById('statusSnap').className = 'val';
+  }
+}
+
+function updateCrosshair() {
+  const show = document.getElementById('showCrosshair').value === '1';
+  const ch = document.getElementById('crosshairH');
+  const cv = document.getElementById('crosshairV');
+  if (show && activeTool !== 'select' && activeTool !== 'pan') {
+    ch.style.display = 'block';
+    cv.style.display = 'block';
+    ch.style.top = mousePos.y + 'px';
+    cv.style.left = mousePos.x + 'px';
+  } else {
+    ch.style.display = 'none';
+    cv.style.display = 'none';
+  }
+}
+
+// ---- Mouse events ----
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+  mousePos = {x: cx, y: cy};
+
+  document.getElementById('statusX').textContent = toWorld(cx, cy).x.toFixed(0);
+  document.getElementById('statusY').textContent = toWorld(cx, cy).y.toFixed(0);
+
+  // Panning
+  if (isPanning) {
+    panX = panStart.panX + (cx - panStart.x);
+    panY = panStart.panY + (cy - panStart.y);
+    render();
+    return;
+  }
+
+  // Snap
+  if (activeTool !== 'select' && activeTool !== 'pan') {
+    snapPos = getSnapPoint(cx, cy);
+  } else {
+    snapPos = null;
+  }
+
+  // Update tooltip for lines
+  if (currentPoly && currentPoly.length > 0) {
+    const last = currentPoly[currentPoly.length - 1];
+    const wp = snapPos ? {x:snapPos.wx, y:snapPos.wy} : toWorld(cx, cy);
+    const d = lineLength(last, wp);
+    const tip = document.getElementById('measureTooltip');
+    tip.style.display = 'block';
+    tip.style.left = (cx + 16) + 'px';
+    tip.style.top = (cy + 16) + 'px';
+    tip.textContent = formatLength(d);
+  } else {
+    document.getElementById('measureTooltip').style.display = 'none';
+  }
+
+  // Canvas cursor
+  canvas.style.cursor = activeTool === 'pan' || isPanning ? 'grab' : 'crosshair';
+
+  render();
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button === 1 || activeTool === 'pan' || e.getModifierState('Space')) {
+    isPanning = true;
+    const rect = canvas.getBoundingClientRect();
+    panStart = {x: e.clientX - rect.left, y: e.clientY - rect.top, panX, panY};
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
+
+  if (e.button !== 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+  const wp = snapPos ? {x: snapPos.wx, y: snapPos.wy} : toWorld(cx, cy);
+
+  if (activeTool === 'select') {
+    // Find clicked measurement
+    let found = null;
+    for (let i = measurements.length - 1; i >= 0; i--) {
+      const m = measurements[i];
+      if (isPointNearMeasurement(wp, m)) { found = m; break; }
+    }
+    selectedIds.clear();
+    if (found) selectedIds.add(found.id);
+    render();
+    updatePanel();
+    return;
+  }
+
+  if (activeTool === 'area') {
+    // Check close polygon
+    if (currentPoly && currentPoly.length >= 3 && snapPos && snapPos.type === 'CLOSE') {
+      finishPolygon();
+      return;
+    }
+    if (!currentPoly) currentPoly = [];
+    currentPoly.push({...wp});
+  } else if (['length','slope','ridge','eave','valley','hip'].includes(activeTool)) {
+    if (!currentLine) {
+      currentLine = {p1: {...wp}};
+      currentPoly = [{...wp}];
+    } else {
+      // Finish line
+      const p1 = currentPoly[0];
+      const p2 = {...wp};
+      saveState();
+      const m = {
+        id: Date.now() + Math.random(),
+        type: activeTool,
+        label: getLabel(activeTool),
+        points: [p1, p2],
+      };
+      measurements.push(m);
+      currentPoly = null;
+      currentLine = null;
+      updatePanel();
+      updateCosts();
+      render();
+    }
+  } else if (activeTool === 'text') {
+    const txt = prompt('Enter label text:');
+    if (txt) {
+      saveState();
+      measurements.push({id: Date.now()+Math.random(), type:'text', label:txt, points:[{...wp}]});
+      updatePanel();
+      render();
+    }
+  }
+
+  render();
+});
+
+canvas.addEventListener('dblclick', (e) => {
+  if (activeTool === 'area' && currentPoly && currentPoly.length >= 3) {
+    finishPolygon();
+  }
+  if (activeTool === 'length' && currentPoly && currentPoly.length >= 2) {
+    // Add another point to multi-segment line
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    const wp = snapPos ? {x:snapPos.wx, y:snapPos.wy} : toWorld(cx, cy);
+
+    saveState();
+    const m = {
+      id: Date.now()+Math.random(),
+      type: activeTool,
+      label: getLabel(activeTool),
+      points: [...currentPoly, {...wp}],
+    };
+    measurements.push(m);
+    currentPoly = null;
+    currentLine = null;
+    updatePanel();
+    updateCosts();
+    render();
+  }
+});
+
+canvas.addEventListener('mouseup', (e) => {
+  if (isPanning) {
+    isPanning = false;
+    canvas.style.cursor = activeTool === 'pan' ? 'grab' : 'crosshair';
+  }
+});
+
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (currentPoly && currentPoly.length >= 3 && activeTool === 'area') {
+    finishPolygon();
+  } else {
+    currentPoly = null;
+    currentLine = null;
+    render();
+  }
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+  const delta = e.deltaY > 0 ? 0.9 : 1.1;
+  const newZoom = Math.min(Math.max(zoom * delta, 0.1), 20);
+  panX = cx - (cx - panX) * (newZoom / zoom);
+  panY = cy - (cy - panY) * (newZoom / zoom);
+  zoom = newZoom;
+  updateZoomDisplay();
+  render();
+}, {passive: false});
+
+function finishPolygon() {
+  if (!currentPoly || currentPoly.length < 3) return;
+  saveState();
+  const m = {
+    id: Date.now()+Math.random(),
+    type: 'area',
+    label: getLabel('area'),
+    points: [...currentPoly],
+  };
+  measurements.push(m);
+  currentPoly = null;
+  currentLine = null;
+  updatePanel();
+  updateCosts();
+  render();
+  showFlash('Area measurement added');
+}
+
+function getLabel(type) {
+  const prefixes = {area:'AREA', length:'LEN', slope:'SLOPE', ridge:'RIDGE', eave:'EAVE', valley:'VALLEY', hip:'HIP'};
+  return (prefixes[type] || type.toUpperCase()) + '-' + (labelCounter++).toString().padStart(2,'0');
+}
+
+function isPointNearMeasurement(wp, m) {
+  const tol = 8 / zoom;
+  for (const pt of m.points) {
+    if (Math.hypot(wp.x - pt.x, wp.y - pt.y) < tol * 3) return true;
+  }
+  // For areas check if inside polygon
+  if (m.type === 'area' && m.points.length >= 3) {
+    return pointInPolygon(wp, m.points);
+  }
+  return false;
+}
+
+function pointInPolygon(pt, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i].x, yi = polygon[i].y;
+    const xj = polygon[j].x, yj = polygon[j].y;
+    const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+      (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+// ---- Keyboard shortcuts ----
+const TOOL_SHORTCUTS = {v:'select', h:'pan', a:'area', l:'length', s:'slope', r:'ridge', e:'eave', y:'valley', p:'hip'};
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  const key = e.key.toLowerCase();
+  if (TOOL_SHORTCUTS[key]) { setTool(TOOL_SHORTCUTS[key]); return; }
+  if (key === 'escape') { currentPoly = null; currentLine = null; render(); return; }
+  if ((e.ctrlKey || e.metaKey) && key === 'z') { undo(); return; }
+  if (key === 'delete' || key === 'backspace') { deleteSelected(); return; }
+  if (key === ' ') { e.preventDefault(); isPanning = true; const rect = canvas.getBoundingClientRect(); panStart = {x: mousePos.x, y: mousePos.y, panX, panY}; }
+});
+document.addEventListener('keyup', (e) => {
+  if (e.key === ' ') { isPanning = false; }
+});
+
+// ---- Tool selection ----
+function setTool(tool) {
+  activeTool = tool;
+  currentPoly = null;
+  currentLine = null;
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tool === tool);
+  });
+  document.getElementById('statusTool').textContent = tool.toUpperCase();
+  canvas.style.cursor = tool === 'pan' ? 'grab' : 'crosshair';
+  render();
+}
+
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => setTool(btn.dataset.tool));
+});
+
+// ---- Panel tabs ----
+document.querySelectorAll('.panel-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+  });
+});
+
+// ---- Undo ----
+function saveState() {
+  undoStack.push(JSON.parse(JSON.stringify(measurements)));
+  if (undoStack.length > 50) undoStack.shift();
+}
+function undo() {
+  if (undoStack.length === 0) return;
+  measurements = undoStack.pop();
+  selectedIds.clear();
+  updatePanel();
+  updateCosts();
+  render();
+}
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  if (measurements.length === 0) return;
+  saveState();
+  measurements = [];
+  selectedIds.clear();
+  labelCounter = 1;
+  updatePanel();
+  updateCosts();
+  render();
+});
+
+// ---- Delete selected ----
+function deleteSelected() {
+  if (selectedIds.size === 0) return;
+  saveState();
+  measurements = measurements.filter(m => !selectedIds.has(m.id));
+  selectedIds.clear();
+  updatePanel();
+  updateCosts();
+  render();
+}
+
+// ---- Update measurements panel ----
+function updatePanel() {
+  const list = document.getElementById('measurementList');
+  if (measurements.length === 0) {
+    list.innerHTML = '<div class="no-measurements">No measurements yet.<br><br>Upload a blueprint and use the<br>tools to start measuring.</div>';
+    updateStatusBar();
+    return;
+  }
+
+  list.innerHTML = '';
+  for (const m of measurements) {
+    const card = document.createElement('div');
+    card.className = 'measurement-card' + (selectedIds.has(m.id) ? ' selected' : '');
+    card.innerHTML = buildCardHTML(m);
+    card.querySelector('.mcard-header').addEventListener('click', () => {
+      selectedIds.clear();
+      selectedIds.add(m.id);
+      updatePanel();
+      render();
+    });
+    card.querySelector('.mcard-delete').addEventListener('click', (e) => {
+      e.stopPropagation();
+      saveState();
+      measurements = measurements.filter(mm => mm.id !== m.id);
+      selectedIds.delete(m.id);
+      updatePanel();
+      updateCosts();
+      render();
+    });
+    list.appendChild(card);
+  }
+  updateStatusBar();
+}
+
+function buildCardHTML(m) {
+  const color = COLORS[m.type] || '#fff';
+  let bodyRows = '';
+
+  if (m.type === 'area') {
+    const area = polyArea(m.points);
+    const perim = polyPerimeter(m.points);
+    bodyRows = `
+      <div class="mcard-row"><span class="key">Area</span><span class="value accent">${formatArea(area)}</span></div>
+      <div class="mcard-row"><span class="key">Sq Ft</span><span class="value">${(area/(pxPerFt*pxPerFt)).toFixed(1)} ft²</span></div>
+      <div class="mcard-row"><span class="key">Perimeter</span><span class="value">${formatLength(perim)}</span></div>
+      <div class="mcard-row"><span class="key">Vertices</span><span class="value">${m.points.length}</span></div>`;
+  } else if (m.type === 'slope') {
+    const dx = m.points[1].x - m.points[0].x;
+    const dy = m.points[1].y - m.points[0].y;
+    const run = Math.abs(dx); const rise = Math.abs(dy);
+    const slopeStr = run > 0 ? formatSlope(rise, run) : 'N/A';
+    const degStr = run > 0 ? (Math.atan(rise/run) * 180/Math.PI).toFixed(1) + '°' : 'N/A';
+    bodyRows = `
+      <div class="mcard-row"><span class="key">Slope</span><span class="value accent">${slopeStr}</span></div>
+      <div class="mcard-row"><span class="key">Angle</span><span class="value">${degStr}</span></div>
+      <div class="mcard-row"><span class="key">Run</span><span class="value">${formatLength(run)}</span></div>
+      <div class="mcard-row"><span class="key">Rise</span><span class="value">${formatLength(rise)}</span></div>`;
+  } else if (m.type !== 'text') {
+    let totalLen = 0;
+    for (let i = 0; i < m.points.length - 1; i++) {
+      totalLen += lineLength(m.points[i], m.points[i+1]);
+    }
+    bodyRows = `<div class="mcard-row"><span class="key">Length</span><span class="value accent">${formatLength(totalLen)}</span></div>`;
+    if (m.points.length > 2) {
+      bodyRows += `<div class="mcard-row"><span class="key">Segments</span><span class="value">${m.points.length - 1}</span></div>`;
+    }
+  }
+
+  return `
+    <div class="mcard-header">
+      <div class="mcard-color" style="background:${color}"></div>
+      <span class="mcard-label">${m.label}</span>
+      <span class="mcard-type">${m.type.toUpperCase()}</span>
+      <button class="mcard-delete" title="Delete">✕</button>
+    </div>
+    ${bodyRows ? `<div class="mcard-body">${bodyRows}</div>` : ''}`;
+}
+
+// ---- Update costs ----
+function updateCosts() {
+  const shingles = parseFloat(document.getElementById('cost-shingles').value) || 0;
+  const underlayment = parseFloat(document.getElementById('cost-underlayment').value) || 0;
+  const icewater = parseFloat(document.getElementById('cost-icewater').value) || 0;
+  const ridgeCost = parseFloat(document.getElementById('cost-ridge').value) || 0;
+  const drip = parseFloat(document.getElementById('cost-drip').value) || 0;
+  const nails = parseFloat(document.getElementById('cost-nails').value) || 0;
+  const labor = parseFloat(document.getElementById('cost-labor').value) || 0;
+  const tearoff = parseFloat(document.getElementById('cost-tearoff').value) || 0;
+  const wastePct = parseFloat(document.getElementById('cost-waste').value) || 0;
+  const taxPct = parseFloat(document.getElementById('cost-tax').value) || 0;
+
+  // Calculate totals
+  let totalSq = 0; // in squares
+  let totalRidgeLF = 0;
+  let totalEaveLF = 0;
+  let totalValleyLF = 0;
+
+  for (const m of measurements) {
+    if (m.type === 'area') {
+      const area = polyArea(m.points);
+      const sqft = area / (pxPerFt * pxPerFt);
+      totalSq += sqft / 100;
+    } else if (m.type === 'ridge') {
+      for (let i = 0; i < m.points.length-1; i++) totalRidgeLF += pxToFt(lineLength(m.points[i], m.points[i+1]));
+    } else if (m.type === 'eave') {
+      for (let i = 0; i < m.points.length-1; i++) totalEaveLF += pxToFt(lineLength(m.points[i], m.points[i+1]));
+    } else if (m.type === 'valley') {
+      for (let i = 0; i < m.points.length-1; i++) totalValleyLF += pxToFt(lineLength(m.points[i], m.points[i+1]));
+    }
+  }
+
+  const sqWithWaste = totalSq * (1 + wastePct/100);
+
+  const materialShingles = sqWithWaste * shingles;
+  const materialUnderlayment = sqWithWaste * underlayment;
+  const materialIce = sqWithWaste * icewater;
+  const materialRidge = totalRidgeLF * ridgeCost;
+  const materialDrip = (totalEaveLF + totalValleyLF) * drip;
+  const materialNails = sqWithWaste * nails;
+  const laborCost = totalSq * (labor + tearoff);
+  const subtotal = materialShingles + materialUnderlayment + materialIce + materialRidge + materialDrip + materialNails + laborCost;
+  const tax = subtotal * (taxPct/100);
+  const grand = subtotal + tax;
+
+  if (totalSq === 0) {
+    document.getElementById('costBreakdown').innerHTML = '<div class="mcard-row" style="padding:4px 0;font-size:11px;"><span style="color:var(--text3)">Add area measurements to see cost estimate.</span></div>';
+    document.getElementById('costGrandTotal').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('costBreakdown').innerHTML = `
+    <div class="cost-total-row"><span class="label">Roof Area (incl. waste)</span><span class="amount">${sqWithWaste.toFixed(2)} sq</span></div>
+    <div class="cost-total-row"><span class="label">Shingles</span><span class="amount">$${materialShingles.toFixed(2)}</span></div>
+    <div class="cost-total-row"><span class="label">Underlayment</span><span class="amount">$${materialUnderlayment.toFixed(2)}</span></div>
+    <div class="cost-total-row"><span class="label">Ice/Water Shield</span><span class="amount">$${materialIce.toFixed(2)}</span></div>
+    <div class="cost-total-row"><span class="label">Ridge Cap (${totalRidgeLF.toFixed(1)} LF)</span><span class="amount">$${materialRidge.toFixed(2)}</span></div>
+    <div class="cost-total-row"><span class="label">Drip Edge (${(totalEaveLF+totalValleyLF).toFixed(1)} LF)</span><span class="amount">$${materialDrip.toFixed(2)}</span></div>
+    <div class="cost-total-row"><span class="label">Fasteners</span><span class="amount">$${materialNails.toFixed(2)}</span></div>
+    <div class="cost-total-row"><span class="label">Labor + Tear-off</span><span class="amount">$${laborCost.toFixed(2)}</span></div>
+    <div class="cost-total-row"><span class="label">Tax (${taxPct}%)</span><span class="amount">$${tax.toFixed(2)}</span></div>
+  `;
+  document.getElementById('costGrandTotal').style.display = 'flex';
+  document.getElementById('grandTotalAmount').textContent = '$' + grand.toFixed(2);
+}
+
+function updateStatusBar() {
+  let totalArea = 0, totalLen = 0;
+  for (const m of measurements) {
+    if (m.type === 'area') totalArea += polyArea(m.points) / (pxPerFt*pxPerFt);
+    else if (['length','ridge','eave','valley','hip'].includes(m.type)) {
+      for (let i = 0; i < m.points.length-1; i++) totalLen += pxToFt(lineLength(m.points[i],m.points[i+1]));
+    }
+  }
+  document.getElementById('statusArea').textContent = (totalArea/100).toFixed(2) + ' sq';
+  document.getElementById('statusLen').textContent = totalLen.toFixed(1) + ' ft';
+}
+
+// ---- File upload ----
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      bgImage = img;
+      document.getElementById('uploadOverlay').style.display = 'none';
+      // Fit image
+      const scaleX = canvas.width * 0.9 / img.width;
+      const scaleY = canvas.height * 0.9 / img.height;
+      zoom = Math.min(scaleX, scaleY);
+      panX = (canvas.width - img.width * zoom) / 2;
+      panY = (canvas.height - img.height * zoom) / 2;
+      // Auto-detect scale
+      pxPerFt = parseFloat(document.getElementById('scaleInput').value) || 12;
+      updateZoomDisplay();
+      render();
+      showFlash('Blueprint loaded — Set Scale to calibrate measurements');
+      document.getElementById('projectNameEl').textContent = file.name.replace(/\.[^.]+$/,'');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+});
+
+// Drag & drop
+const dropZone = document.getElementById('dropZone');
+['dragenter','dragover'].forEach(ev => {
+  dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+});
+['dragleave','drop'].forEach(ev => {
+  dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('drag-over'); });
+});
+dropZone.addEventListener('drop', (e) => {
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    document.getElementById('fileInput').files; // can't set directly, simulate
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        bgImage = img;
+        document.getElementById('uploadOverlay').style.display = 'none';
+        const scaleX = canvas.width * 0.9 / img.width;
+        const scaleY = canvas.height * 0.9 / img.height;
+        zoom = Math.min(scaleX, scaleY);
+        panX = (canvas.width - img.width * zoom) / 2;
+        panY = (canvas.height - img.height * zoom) / 2;
+        pxPerFt = parseFloat(document.getElementById('scaleInput').value) || 12;
+        updateZoomDisplay();
+        render();
+        showFlash('Blueprint loaded');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// ---- Scale ----
+document.getElementById('scaleInput').addEventListener('change', (e) => {
+  pxPerFt = parseFloat(e.target.value) || 12;
+  updatePanel();
+  updateCosts();
+  render();
+});
+
+document.getElementById('setScaleBtn').addEventListener('click', () => {
+  if (!bgImage) { showFlash('Upload a blueprint first'); return; }
+  showFlash('Click two points with known distance, then enter the real-world length');
+  setTool('length');
+  const once = (e) => {
+    // After user draws one line
+    const handler = () => {
+      if (measurements.length > 0) {
+        const last = measurements[measurements.length-1];
+        if (last.type === 'length') {
+          const px = lineLength(last.points[0], last.points[1]);
+          const ft = parseFloat(prompt(`The line you drew is ${px.toFixed(1)} pixels.\nEnter the REAL length in feet:`));
+          if (ft && ft > 0) {
+            pxPerFt = px / ft;
+            document.getElementById('scaleInput').value = pxPerFt.toFixed(4);
+            showFlash(`Scale set: ${pxPerFt.toFixed(2)} px/ft`);
+            // Remove the calibration line
+            measurements.pop();
+            updatePanel();
+            updateCosts();
+            render();
+          }
+        }
+      }
+    };
+    canvas.addEventListener('dblclick', handler, {once: true});
+  };
+});
+
+// ---- Zoom controls ----
+function updateZoomDisplay() {
+  const pct = Math.round(zoom * 100) + '%';
+  document.getElementById('zoomLevel').textContent = pct;
+  document.getElementById('statusZoom').textContent = pct;
+}
+document.getElementById('zoomIn').addEventListener('click', () => {
+  zoom = Math.min(zoom * 1.25, 20);
+  updateZoomDisplay(); render();
+});
+document.getElementById('zoomOut').addEventListener('click', () => {
+  zoom = Math.max(zoom * 0.8, 0.1);
+  updateZoomDisplay(); render();
+});
+document.getElementById('zoomFit').addEventListener('click', () => {
+  if (bgImage) {
+    const scaleX = canvas.width * 0.95 / bgImage.width;
+    const scaleY = canvas.height * 0.95 / bgImage.height;
+    zoom = Math.min(scaleX, scaleY);
+    panX = (canvas.width - bgImage.width * zoom) / 2;
+    panY = (canvas.height - bgImage.height * zoom) / 2;
+  } else {
+    zoom = 1; panX = 0; panY = 0;
+  }
+  updateZoomDisplay(); render();
+});
+
+// ---- Export ----
+document.getElementById('exportBtn').addEventListener('click', () => {
+  let report = `ROOFMEASURE PRO — EXPORT REPORT\n`;
+  report += `Generated: ${new Date().toLocaleString()}\n`;
+  report += `Project: ${document.getElementById('projectNameEl').textContent}\n`;
+  report += `Scale: ${pxPerFt.toFixed(2)} px/ft\n\n`;
+  report += `${'─'.repeat(50)}\nMEASUREMENTS\n${'─'.repeat(50)}\n\n`;
+
+  for (const m of measurements) {
+    report += `${m.label} (${m.type.toUpperCase()})\n`;
+    if (m.type === 'area') {
+      const area = polyArea(m.points);
+      const sqft = area/(pxPerFt*pxPerFt);
+      report += `  Area: ${(sqft/100).toFixed(2)} squares (${sqft.toFixed(1)} sq ft)\n`;
+      report += `  Perimeter: ${formatLength(polyPerimeter(m.points))}\n`;
+    } else if (m.type !== 'text' && m.type !== 'slope') {
+      let len = 0;
+      for (let i=0;i<m.points.length-1;i++) len+=lineLength(m.points[i],m.points[i+1]);
+      report += `  Length: ${formatLength(len)}\n`;
+    } else if (m.type === 'slope') {
+      const dx=m.points[1].x-m.points[0].x, dy=m.points[1].y-m.points[0].y;
+      report += `  Slope: ${formatSlope(Math.abs(dy),Math.abs(dx))}\n`;
+    }
+    report += '\n';
+  }
+
+  const blob = new Blob([report], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'roof-report.txt';
+  a.click();
+  showFlash('Report exported');
+});
+
+// ---- Flash message ----
+function showFlash(msg) {
+  const f = document.createElement('div');
+  f.className = 'flash';
+  f.textContent = msg;
+  wrap.appendChild(f);
+  setTimeout(() => f.remove(), 2800);
+}
+
+// ---- Cost inputs change ----
+document.querySelectorAll('.cost-input').forEach(inp => {
+  inp.addEventListener('input', updateCosts);
+});
+document.querySelectorAll('#unitSelect, #areaUnitSelect, #slopeDisplay, #showLabels').forEach(sel => {
+  sel.addEventListener('change', () => { updatePanel(); render(); });
+});
+
+// Init
+render();
+updateCosts();
+</script>
+</body>
+</html>
